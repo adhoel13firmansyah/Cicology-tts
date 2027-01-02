@@ -281,7 +281,15 @@ body.sembunyiVar #spanduk#spanduk{visibility:hidden}
 <div id="lari" aria-hidden="true"><span class="p"><span>🏃</span></span><span class="b"><span>⚽</span></span></div>
 <button id="reset">Ulang</button><div id="pilih" hidden></div><div id="klas" hidden></div><div id="fx" aria-live="assertive"></div>
 </main>
-<script>
+<script>/* V159: jam game dijalankan dari Web Worker agar tidak melambat di latar belakang */
+(()=>{try{const w=new Worker(URL.createObjectURL(new Blob(["const t={};onmessage=e=>{const[c,i,ms,r]=e.data;if(c)t[i]=r?setInterval(()=>postMessage(i),ms):setTimeout(()=>{delete t[i];postMessage(i)},ms);else{clearTimeout(t[i]);delete t[i]}}"])));
+const f=new Map(),asli={st:setTimeout.bind(window),si:setInterval.bind(window),ct:clearTimeout.bind(window),ci:clearInterval.bind(window)};let n=1e7;
+const buat=(r,a)=>(fn,ms,...x)=>{if(typeof fn!="function")return a(fn,ms,...x);const id=++n;f.set(id,[fn,x,r]);w.postMessage([1,id,+ms||0,r]);return id};
+const hapus=a=>id=>{if(f.delete(id))w.postMessage([0,id]);else a(id)};
+w.onmessage=e=>{const x=f.get(e.data);if(!x)return;if(!x[2])f.delete(e.data);x[0](...x[1])};
+window.setTimeout=buat(false,asli.st);window.setInterval=buat(true,asli.si);window.clearTimeout=window.clearInterval=hapus(asli.ct);window.jamWorker=true}catch(e){}})();
+/* nada nyaris tak terdengar supaya Chrome menganggap game sedang aktif */
+addEventListener("load",()=>{try{const c=new AudioContext(),o=c.createOscillator(),g=c.createGain();o.frequency.value=30;g.gain.value=.002;o.connect(g).connect(c.destination);o.start();const bangun=()=>c.state!="running"&&c.resume();addEventListener("click",bangun);setInterval(bangun,5000)}catch(e){}});</script><script>
 const AJ_BANK={
 gift:["Yang mau namanya nampang di adboard, gift-nya boleh meluncur","Satu mawar aja udah bikin stadion ini hidup","Sponsor tribun mana suaranya? Kirim gift, papan iklan siap","Buat yang lagi ada rezeki, traktir adminnya lewat gift dong","Papan adboard masih nunggu nama sultan hari ini","Seneng sama kuisnya? Titip gift biar makin semangat"],
 tap:["Jempol pemanasan dulu, ketuk layarnya","Layar sepi nih, colek-colek dikit dong","Sambil mikir, jarinya jangan bengong, tap tap","Bikin gemuruh tribun lewat tap tap"],
@@ -3048,4 +3056,58 @@ let keAjak=0,ajakKapan=Date.now()-17000;
 setInterval(()=>{const s=+$("detik").textContent.slice(-2);
  if(!bicara||!S||S.speaking||S.pending||antreTimer||fase=="proses"||!$("hlmInfo").hidden||!$("bar").hidden&&s>0&&s<6||Date.now()-ajakKapan<20000)return;
  ajakKapan=Date.now();const [teks,suara]=AJAKAN[keAjak++%AJAKAN.length];pesan(teks);ucapAsli(suara,false,1.18,1.1,.95)},120);
-</script></body></html>
+</script><div id="papanAssist" hidden></div>
+<style>#papanAssist{position:fixed;left:50%;transform:translateX(-50%);top:62%;z-index:30;width:min(86vw,340px);max-height:36%;overflow:hidden;padding:8px 12px;border-radius:14px;background:#06122bf2;border:3px solid #ffd60a;color:#fff;text-align:center;font:800 20px/1.35 system-ui,sans-serif;pointer-events:none}#papanAssist[hidden]{display:none}#papanAssist h4{margin:0 0 2px;color:#ffd60a;font-size:16px;letter-spacing:2px}#papanAssist small{color:#cfe0ff}
+#klas .top2{display:flex;gap:8px;margin:8px 0}#klas .top2>div{flex:1 1 0;min-width:0;background:#fff;color:#06122b;border-radius:10px;padding:6px 8px;text-align:left;font:800 18px/1.45 system-ui,sans-serif;text-shadow:none}#klas .top2 h3{margin:0 0 4px;padding:3px;border-radius:6px;background:#06122b;color:#ffd60a;text-align:center;font-size:17px}#klas .top2 p{margin:0;padding:0;display:flex;justify-content:space-between;gap:6px;color:#06122b}#klas .top2 p span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}</style>
+<script>
+/* V160: poin tetap. Cetak gol +3, assist +1 */
+const assistJml={};let calon={q:null,nama:[]},jendela=null;
+const tulisTetap=tulisNilai;tulisNilai=function(q){tulisTetap(q,3)};
+setInterval(()=>{P.put.forEach(q=>{if(nilai.get(q)!==3)nilai.set(q,3)});if($("bar").hidden&&!jendela)calon={q:null,nama:[]}},100);
+function tampilAssist(){const L=jendela.nama,el=$("papanAssist");if(!L.length)return;el.replaceChildren();const h=document.createElement("h4");h.textContent="ASSIST";el.append(h);
+ L.slice(0,5).forEach(n=>{const d=document.createElement("div");d.textContent=n+"  +1";el.append(d)});if(L.length>5){const m=document.createElement("small");m.textContent="+"+(L.length-5)+" lainnya";el.append(m)}el.hidden=false}
+function beriAssist(n){if(!jendela||n==jendela.pencetak||jendela.nama.includes(n))return;jendela.nama.push(n);poin[n]=(poin[n]||0)+1;assistJml[n]=(assistJml[n]||0)+1;aktif[n]=Date.now();tampilAssist();klasemen()}
+const komentarAssist=komentar;komentar=function(t,n){const j=teksJawab(t),q=P.put[pick],buka=!$("bar").hidden&&q;
+ if(j&&jendela&&j==jendela.w&&Date.now()<jendela.sampai){aktif[n]=Date.now();ikut[n]=(ikut[n]||0)+1;beriAssist(n)}
+ else if(j&&buka&&j==q.w&&!(varSoal&&varSoal.jenis=="gift"&&terkunci())){if(calon.q!==q)calon={q,nama:[]};if(!calon.nama.includes(n))calon.nama.push(n)}
+ komentarAssist(t,n)};
+const golAssist=golkan;golkan=function(){if(terkunci())return;const q=P.put[pick],n=pemenang[pick],awal=n?poin[n]||0:0,lain=calon.q===q?calon.nama.slice():[];golAssist();
+ if(n){poin[n]=awal+3}calon={q:null,nama:[]};jendela={w:q.w,pencetak:n,nama:[],sampai:Date.now()+6000};lain.forEach(beriAssist);klasemen();
+ const ini=jendela;setTimeout(()=>{if(jendela===ini){jendela=null;$("papanAssist").hidden=true}},7000)};
+const klasDasar=klasemen;klasemen=function(){klasDasar();const K=$("klas");if(K.hidden)return;const kotak=document.createElement("div");kotak.className="top2";
+ for(const [judul,data] of [["👟 TOP SCORER (komen)",ikut],["🅰️ TOP ASSIST",assistJml]]){const d=document.createElement("div"),h=document.createElement("h3");h.textContent=judul;d.append(h);
+  const urut=Object.keys(data).filter(n=>data[n]>0).sort((a,b)=>data[b]-data[a]).slice(0,3);for(let i=0;i<3;i++){const p=document.createElement("p"),a=document.createElement("span"),b=document.createElement("b");a.textContent=(i+1)+". "+(urut[i]||"—");b.textContent=urut[i]?data[urut[i]]:"";p.append(a,b);d.append(p)}kotak.append(d)}
+ const t=K.querySelector("table");t?t.after(kotak):K.append(kotak)};
+/* samakan teks layar & suara dengan poin baru */
+const GANTI=[[/SOAL JADI (10|3|5) POIN/g,"SOAL TERBUKA"],[/SOAL INI 3 POIN/g,"SOAL TERBUKA"],[/soal jadi (sepuluh|tiga|lima) poin/gi,"soal terbuka"],[/[Ss]oal (bernilai )?(sepuluh|lima|10|5) poin[.,]?/g,""],[/jawaban benar dapat (sepuluh|tiga|lima|10|3) poin/g,"gol tercepat tiga poin, assist satu poin"],[/Soal biasa dua sampai tujuh poin, lihat di kotak soal\./g,"Cetak gol tercepat tiga poin, assist satu poin."]];
+const gantiTeks=t=>GANTI.reduce((x,[a,b])=>x.replace(a,b),String(t));
+BACA_INFO.forEach((t,i)=>BACA_INFO[i]=gantiTeks(t));
+if(S){const bicaraGanti=S.speak.bind(S);S.speak=u=>{u.text=gantiTeks(u.text);bicaraGanti(u)}}
+new MutationObserver(()=>{const w=document.createTreeWalker(papanVarBaru,4);let x;while(x=w.nextNode()){const y=gantiTeks(x.nodeValue);if(y!==x.nodeValue)x.nodeValue=y}}).observe(papanVarBaru,{childList:true,subtree:true,characterData:true});
+(()=>{const x=$("hlmInfo");x.querySelectorAll("li").forEach(li=>{const t=li.textContent;if(/Soal biasa/.test(t))li.innerHTML="<b>Cetak gol (tercepat &amp; benar): +3.</b> Assist (benar berikutnya): +1.";else if(/bernilai 5 poin/.test(t))li.textContent="Tiap share: +2 poin.";else if(/Ada gift: soal/.test(t))li.textContent="Pengirim gift: +10 poin."})})();
+</script><style>#klas#klas .top2>div{font-size:28px;line-height:1.6;padding:8px 10px}#klas#klas .top2 h3{font-size:25px;line-height:1.5}#klas#klas .top2 p{font-size:28px}</style><style>#papanAssist{display:none!important}#fx .assist{font:800 22px/1.35 system-ui,sans-serif;color:#fff;text-shadow:none;-webkit-text-stroke:0;margin-top:10px;padding:6px 18px;border-radius:12px;background:#06122bd9;text-align:center;animation:none;z-index:1}#fx .assist h4{margin:0;color:#ffd60a;font-size:16px;letter-spacing:2px}#fx.gol .oleh{position:relative;z-index:1}</style>
+<script>
+/* V161: assist tampil di pop-up gol yang sama, di bawah pencetak gol */
+tampilAssist=function(){const x=$("fx"),o=x.querySelector(".oleh");if(!x.classList.contains("gol")||!o||!jendela||!jendela.nama.length)return;
+ let el=x.querySelector(".assist");if(!el){el=document.createElement("div");el.className="assist";o.after(el)}
+ const L=jendela.nama,h=document.createElement("h4");h.textContent="ASSIST";el.replaceChildren(h,...L.slice(0,5).map(n=>{const d=document.createElement("div");d.textContent=n+" +1";return d}));
+ if(L.length>5){const m=document.createElement("small");m.textContent="+"+(L.length-5)+" lainnya";el.append(m)}};
+const golSatu=golkan;golkan=function(){if(terkunci())return;golSatu();tampilAssist();clearTimeout(tm);tm=setTimeout(()=>$("fx").className="",6000)};
+/* jadwal VAR autopilot: tap+share 1x di soal 5-10 dan 3x di 11-30; gift maksimal 3x mulai soal 15 bila penonton aktif >10 */
+const TAP_AUTO={7:[200,3],13:[300,3],21:[300,4],27:[300,5]},GIFT_MULAI=[15,20,25];
+for(const x in VAR_SOAL)delete VAR_SOAL[x];Object.assign(VAR_SOAL,TAP_AUTO);
+const komenAktif=new Map();const komentarAktif=komentar;komentar=function(t,n){komenAktif.set(n,Date.now());komentarAktif(t,n)};
+const jumlahAktif=()=>[...komenAktif.values()].filter(t=>Date.now()-t<300000).length;
+let papanAuto=null,tapSudah=new Set(),giftJml=0,giftNo=0;
+jadwalVar=function(){if(papanAuto!==P){papanAuto=P;tapSudah=new Set();giftJml=0;giftNo=0}++soalKe;gabungQ=lanjutShareQ=null;const q=P.put[pick],no=open.size+1;
+ if(giftKe.has(q))return"gift";
+ const t=Object.keys(TAP_AUTO).map(Number).filter(x=>x<=no&&!tapSudah.has(x))[0];
+ if(t&&(t!=7||no<=10)){tapSudah.add(t);gabungQ=q;urutVar=t;return"tap"}
+ const mulai=GIFT_MULAI[giftJml];
+ if(mulai&&no>=mulai&&(!giftNo||no-giftNo>=4)&&jumlahAktif()>10&&(pendek(q)||no>=mulai+3)){giftJml++;giftNo=no;giftKe.set(q,1);return"gift"}
+ return""};
+rencanaVar=()=>"";
+tekanVar=function(j){if(jedaAktif()||tahan)return;if(open.size<4)return pesan("⛔ VAR mulai soal ke-5");gabungQ=j=="gift"?null:P.put[pick];antreVar=j=="gift"?"gift":"tap";if(!varSoal)sudahVar=null;pesan("✅ VAR "+(j=="gift"?"GIFT":"SHARE + TAP")+" segera turun")};
+const iBaca=BACA_INFO.findIndex(t=>/tanpa V A R/.test(t));if(iBaca>=0)BACA_INFO.splice(iBaca,1);
+$("hlmInfo").querySelectorAll("li").forEach(li=>{if(/tanpa VAR/.test(li.textContent))li.innerHTML="<b>VAR mulai soal ke-5.</b>"});
+</script><style>#fx#fx .assist{font-size:32px;line-height:1.3;min-width:62%;padding:8px 20px}#fx#fx .assist div{font-size:32px;animation:none}#fx#fx .assist h4{font-size:24px}#fx#fx .assist small{font-size:22px}</style></body></html>
